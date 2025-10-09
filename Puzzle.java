@@ -1,23 +1,33 @@
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.PrintWriter;
 
 public class Puzzle 
 {
 	private int puzzleSize;		//puzzle size
-	private char[][] puzzle;	//puzzle 
+	private int[][] puzzle;		//puzzle 
 	private int endSlot;		//last position in puzzle
+	private int rangeOfnumbers; //number from to n
+	private String outputFile;  //name of an output file 
 	
 	//public constructor 
-	public Puzzle(int puzzleSize , char[][] puzzle)
+	public Puzzle(int puzzleSize , int[][] puzzle)
 	{
 		this.puzzleSize = puzzleSize;
 		this.puzzle = puzzle;
 		this.endSlot = (puzzleSize*puzzleSize)-1;
+		this.rangeOfnumbers = puzzleSize;
 	}
 	
 	//method solves the puzzle
 	public void solve()
 	{
 		if(fill(0))
-			display();
+		{
+			display();	//display solution
+			writeFile();//write solution to a file
+			
+		}
 		else
 			System.out.println("No solution");
 	}
@@ -29,73 +39,84 @@ public class Puzzle
         int y = location%puzzleSize;              //current location
         int value;
         
+        
+        if(location > endSlot)					  //if location exceeds last slot
+        	return true;						  //all slots are filled , return true
+        
+        else if(puzzle[x][y] == -1)					  // if current location is blocked
+        	return fill(location+1);
 		
-		if(location >endSlot)	//if location exceeds board
-			return true;		//whole board is filled
-		else if(puzzle[x][y] == 'b' || Character.isDigit(puzzle[x][y])) //if location already has 
-			return fill(location+1);											   //a value , fill rest of board
-		else
-		{
-			char slotType = puzzle[x][y];
-			
-			for(value = 1 ; value <= puzzleSize ; value++)
-			{
-				if (slotType == 'e' && value % 2 != 0) 
-					continue;   // even slot, odd value -> skip
-			    if (slotType == 'o' && value % 2 != 1) 
-			    	continue;   // odd slot, even value -> skip
+        else if(puzzle[x][y]>=1 && puzzle[x][y] <= rangeOfnumbers) // if current location is filled with 1-n
+        	return fill(location+1);
+        
+        else //otherwise
+        {
+        	int save = puzzle[x][y];
 
-			    char oneChar = (char) ('0' + value);
-
-			    if (check(x, y, oneChar))
-			    {
-			        char save = puzzle[x][y];
-			        puzzle[x][y] = oneChar;                
-			        
-			        if (fill(location + 1)) 			    // place
-			        	return true;   					   // recurse once
-			        
-			        puzzle[x][y] = save;                   // backtrack
-			    }     
-			}
-		
-		}
-		
-		
-		  return false;                //empty the location and backtrack
+        	//try numbers 1-n
+        	for(value = 1 ; value <= rangeOfnumbers ; value++)
+        	{
+        		//check if the current value can be placed at current location
+        		if(isValidPlacment(save,value))
+        		{
+        			//place value in location
+        			puzzle[x][y] = value;	
+        			
+        			if (check(x, y) && fill(location+1))
+                        return true;
+        			
+        		}
+        		
+        	}
+        	
+        	puzzle[x][y] = save;
+        	return false;
+        }
+		          
 	}
 	
-	
+	//method checks of value is placed in a right location 
+	private boolean isValidPlacment(int slot , int value)
+	{
+		//check for even slot 
+		if(slot == 100)
+			return value % 2 == 0 ;
+		//check for odd slot
+		else if(slot == 101)
+			return value % 2 == 1;
+		else //normal slot that takes any number 
+			return true;
+	}
 	
 	//method checks whether a value at a given location causes any conflicts 
-	private boolean check(int x , int y , char oneChar)
+	private boolean check(int x , int y )
 	{
-
-		int i, j;
+		int a, b, i, j;
 		
-		//check value causes conflict in row
-	    for (j = 0; j < puzzleSize; j++) {
-	        if (j != y && puzzle[x][j] == oneChar)
-	        	return false;
-	    }
-	    //check value causes conflict in column
-	    for (i = 0; i < puzzleSize; i++) {
-	        if (i != x && puzzle[i][y] == oneChar) 
-	        	return false;
-	    }
-	    
-	    int regionSize = (int) Math.sqrt(puzzleSize);
-		
-	    int r0 = (x / regionSize) * regionSize;                // region start row
-	    int c0 = (y / regionSize) * regionSize;                // region start col
-
-	    for (int r = r0; r < r0 + regionSize; r++)
-	        for (int c = c0; c < c0 + regionSize; c++)
-	            if ((r != x || c != y) && puzzle[r][c] == oneChar)
-	                return false;
-
-
+		int squareRt = (int) Math.sqrt(puzzleSize);
+	        
+        for (j = 0; j < puzzleSize; j++)         //check value causes conflict in row
+            if (j != y && puzzle[x][j] == puzzle[x][y])
+                return false;   
+                
+        for (i = 0; i < puzzleSize; i++)         //check value causes conflict in column
+            if (i != x && puzzle[i][y] == puzzle[x][y])
+                return false;
+            
+        a = (x/squareRt)*squareRt;
+        b = (y/squareRt)*squareRt;
 	   
+        for (i = 0; i < squareRt; i++) 
+        {
+            for (j = 0; j < squareRt; j++)
+            {
+                if (a + i == x && b + j == y)
+                	continue;          // skip only the current cell
+                if (puzzle[a + i][b + j] == puzzle[x][y])
+                	return false;
+            }
+        }
+
         
 		return true;
 	}
@@ -103,14 +124,57 @@ public class Puzzle
 	//method displays the puzzle
 	private void display()
 	{
-      for (int i = 0; i < puzzleSize; i++)
+      for (int x = 0; x < puzzleSize; x++)
       {
-          for (int j = 0; j < puzzleSize; j++)
-              System.out.print(puzzle[i][j] + " ");
+          for (int y = 0; y < puzzleSize; y++)
+          {
+        	  if(puzzle[x][y] == -1)
+        		  System.out.print("b ");
+        	  else
+        		  System.out.print(puzzle[x][y]+" ");
+          }
           System.out.println();
       }	
 	}
 	
-	
+	 //method sets the output file name
+   	public void setoutPutFile(String outputFile)
+   	{
+   		this.outputFile = outputFile;
+   	}
+   	
+	//method writes the solved puzzle to file 
+	private void writeFile()
+	{
+		//creating output file
+  		File resultFile = new File(outputFile);
+  		
+  		try
+  		{
+			//write to file using printWriter
+			PrintWriter outptF = new PrintWriter(resultFile);
+			
+			//converting string board to numerical array
+			for(int x = 0 ; x < puzzleSize ; x++)
+			{
+				for(int y = 0 ; y < puzzleSize ; y++)
+				{
+					if(puzzle[x][y] == -1)
+						outptF.print("b ");
+					else
+						outptF.print(puzzle[x][y]+" ");
+				}
+				outptF.println();
+			}
+			
+			
+			//close the file 
+  			outptF.close(); 	
+  		}
+  		catch(FileNotFoundException e)
+  		{
+  			System.out.println(e);
+  		}
+	}
 	
 }

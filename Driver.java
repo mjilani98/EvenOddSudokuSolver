@@ -11,13 +11,18 @@ public class Driver
 		Scanner input = new Scanner(System.in);
 		
 		Scanner fin = null; 
+		
 		//getting the input file name
 		System.out.println("Enter an input file name : ");
 		String inputName = input.nextLine();
 		
+		System.out.println("Enter an output file name");
+		String outputName = input.nextLine();
 		
-		char[][] puzzle = null;	//input puzzle
 		int puzzleSize = 0 ;	//puzzle size
+		String[][] board = null;//string puzzle
+		int[][] puzzle = null;  //numerical puzzle
+		
 		
 		//open an input file and getting the puzzle 
 		try
@@ -28,33 +33,48 @@ public class Driver
 			
 			//get the puzzle size 
 			puzzleSize = fin.nextInt();
+
+			//Initialize String board
+			board = new String[puzzleSize][puzzleSize];
 			
-			//initializing puzzle 
-			puzzle = new char[puzzleSize][puzzleSize];
-			 
-			
-			//reading the puzzle into one line
-			String line = "";
-			
-			while(fin.hasNext())
-			{
-				line += fin.next()+"";
+			for (int x = 0; x < puzzleSize; x++) 
+			{          
+	            for (int y = 0; y < puzzleSize; y++) 
+	            {
+	                if (fin.hasNext()) 
+	                {            
+	                    board[x][y] = fin.next();
+	                }
+	            }
 			}
 			
-			//turning line to the puzzle 
-			int index = 0 ;				//for each character position in string line
+			//initializing puzzle
+			puzzle = new int[puzzleSize][puzzleSize];
 			
+			//converting string board to numerical array
 			for(int x = 0 ; x < puzzleSize ; x++)
 			{
-				for(int y =0 ; y < puzzleSize ; y++)
+				for(int y = 0 ; y < puzzleSize ; y++)
 				{
-					puzzle[x][y] = line.charAt(index);
-					index +=1;			 //move to next character in line
+					//b -> blocked 
+					if(board[x][y].equals("b"))
+						puzzle[x][y] = -1;
+					//w -> can store numbers 1-n
+					else if(board[x][y].equals("w"))
+						puzzle[x][y] = 0;
+					//e -> only even numbers
+					else if(board[x][y].equals("e"))
+						puzzle[x][y] = 100;
+					//o -> only odd numbers
+					else if(board[x][y].equals("o"))
+						puzzle[x][y] = 101;
+					else//else store the number from file
+						puzzle[x][y] = Integer.parseInt(board[x][y]);
+					
+					
 				}
 			}
-			
-			
-			
+
 			
 		}
 		catch(FileNotFoundException ex)
@@ -62,14 +82,14 @@ public class Driver
 			System.out.println(ex.getMessage());
 		}
 		
-		Puzzle solvePuzzle = new Puzzle(puzzleSize, puzzle);
+		//create a puzzle 
+		Puzzle object = new Puzzle(puzzleSize,puzzle);
 		
-		solvePuzzle.solve();
+		//send output file name to class
+		object.setoutPutFile(outputName);
 		
-		System.out.println("The program ended");
-		
-		
-
+		//solve the puzzle 
+		object.solve();
 		
 				
 	}
