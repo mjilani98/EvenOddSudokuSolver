@@ -36,57 +36,66 @@ public class Puzzle
 			return fill(location+1);											   //a value , fill rest of board
 		else
 		{
-			char save = puzzle[x][y];
+			char slotType = puzzle[x][y];
+			
 			for(value = 1 ; value <= puzzleSize ; value++)
 			{
-				puzzle[x][y] =(char) value;     //try numbers 1-9 at the location
-				
-				 if (check(x, y, value) && fill(location+1))
-	                    return true;  
+				if (slotType == 'e' && value % 2 != 0) 
+					continue;   // even slot, odd value -> skip
+			    if (slotType == 'o' && value % 2 != 1) 
+			    	continue;   // odd slot, even value -> skip
+
+			    char oneChar = (char) ('0' + value);
+
+			    if (check(x, y, oneChar))
+			    {
+			        char save = puzzle[x][y];
+			        puzzle[x][y] = oneChar;                
+			        
+			        if (fill(location + 1)) 			    // place
+			        	return true;   					   // recurse once
+			        
+			        puzzle[x][y] = save;                   // backtrack
+			    }     
 			}
-			
-			puzzle[x][y] =save;             //if none of numbers 1-9 work then
-            return false;                //empty the location and backtrack
+		
 		}
 		
+		
+		  return false;                //empty the location and backtrack
 	}
 	
 	
 	
 	//method checks whether a value at a given location causes any conflicts 
-	private boolean check(int x , int y , int value)
+	private boolean check(int x , int y , char oneChar)
 	{
 
-		int a, b, i, j;
+		int i, j;
 		
-		//check if value is odd in an even position 
-		if(puzzle[x][y] == 'e' && value % 2 == 1)
-			return false;
+		//check value causes conflict in row
+	    for (j = 0; j < puzzleSize; j++) {
+	        if (j != y && puzzle[x][j] == oneChar)
+	        	return false;
+	    }
+	    //check value causes conflict in column
+	    for (i = 0; i < puzzleSize; i++) {
+	        if (i != x && puzzle[i][y] == oneChar) 
+	        	return false;
+	    }
+	    
+	    int regionSize = (int) Math.sqrt(puzzleSize);
 		
-		
-		//check if value is even in an odd position  
-		if(puzzle[x][y] == 'o' && value % 2 == 0)
-			return false;
-		
-        
-        for (j = 0; j < puzzleSize; j++)         //check value causes conflict in row
-        {
-        	if (j != y && puzzle[x][j] == puzzle[x][y])
-                return false;
-        }
-        
-        for (i = 0; i < puzzleSize; i++)         //check value causes conflict in column
-        {
-        	if (i != x && puzzle[i][y] == puzzle[x][y])
-                return false;
-        }
-        
-        a = (x/puzzleSize)*puzzleSize; b = (y/puzzleSize)*puzzleSize;       //check value causes conflict in
-        for (i = 0; i < puzzleSize; i++)         //3x3 region
-             for (j = 0; j < puzzleSize; j++)
-                 if ((a + i != x) && (b + j != y) && puzzle[a+i][b+j] == puzzle[x][y])
-                     return false;
-        
+	    int r0 = (x / regionSize) * regionSize;                // region start row
+	    int c0 = (y / regionSize) * regionSize;                // region start col
+
+	    for (int r = r0; r < r0 + regionSize; r++)
+	        for (int c = c0; c < c0 + regionSize; c++)
+	            if ((r != x || c != y) && puzzle[r][c] == oneChar)
+	                return false;
+
+
+	   
         
 		return true;
 	}
